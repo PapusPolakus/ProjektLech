@@ -1,7 +1,18 @@
 # ProjektLech - FireNet
 
 **FireNet** to symulacja bezprzewodowej sieci sensorycznej (WSN) do wczesnego wykrywania pożarów lasu.
-Każdy element sieci działa jako **osobny proces we własnej konsoli**:
+Każdy element sieci działa jako **osobny proces we własnej konsoli**.
+
+![Symulacja w konsolach](docs/img/konsole_pozar.png)
+
+**Dokumentacja projektu:**
+- sprawozdanie: [`docs/sprawozdanie.docx`](docs/sprawozdanie.docx) i [`docs/sprawozdanie.pdf`](docs/sprawozdanie.pdf),
+- prezentacja: [`docs/prezentacja.pptx`](docs/prezentacja.pptx) i [`docs/prezentacja.pdf`](docs/prezentacja.pdf),
+- surowe wyniki eksperymentów: [`wyniki/wyniki.json`](wyniki/wyniki.json).
+
+## Procesy
+
+![Architektura](docs/img/architektura.png)
 
 | Proces | Skrypt | Co robi |
 |---|---|---|
@@ -72,7 +83,32 @@ wraz z temperaturą. Czujniki czasem dają chwilowe błędne odczyty, z których
 
 Środowisko wysyła bramie poza siecią informację o chwili zapłonu, wyłącznie po to, żeby zmierzyć czas wykrycia.
 
-## Wyniki
+## Eksperymenty i wyniki
+
+```bash
+python eksperymenty.py                       # wszystkie serie (54 przebiegi, ok. 15 min)
+python eksperymenty.py --eksperymenty tryby  # tylko porównanie strategii pomiarów
+```
+
+Skrypt uruchamia pełną sieć procesów w tle, równolegle kilka przebiegów. Każdy przebieg ma osobne porty
+i katalog w `wyniki/przebiegi/`. Zbiorcze wyniki trafiają do `wyniki/wyniki.json`.
+Zapłon następuje w 120 s, a przebieg trwa 25 min symulacji.
+
+| Strategia pomiarów | Mediana wykrycia | Średnia wykrycia | PDR | Średnia moc węzła |
+|---|---|---|---|---|
+| adaptacyjna (60 s / 10 s) | 49 s | 78 s | 98,7% | 0,179 mW |
+| stała co 60 s | 52 s | 97 s | 99,1% | 0,174 mW |
+| stała co 10 s | 28 s | 68 s | 98,0% | 0,279 mW |
+
+- Tryb adaptacyjny wykrywa pożar średnio o 18 s szybciej niż pomiar stały co 60 s
+  (porównanie parami na tych samych scenariuszach), a zużywa tylko 3% więcej energii.
+  Stały pomiar co 10 s jest szybszy, ale zużywa o 55% więcej energii.
+- Potwierdzanie alarmu dwoma kolejnymi pomiarami zmniejsza liczbę fałszywych alarmów z 1,5 na godzinę do 0.
+- Przy 12 węzłach rozrzut czasu wykrycia jest najmniejszy (maksymalnie 76 s), a PDR wynosi 99,9%.
+
+Szczegóły, wykresy i omówienie są w sprawozdaniu.
+
+## Pliki wynikowe pojedynczego uruchomienia
 
 Po zakończeniu w `run/` znajdują się:
 - `brama_podsumowanie.json` z czasem wykrycia, PDR (odsetkiem dostarczonych raportów), średnim opóźnieniem,
