@@ -1,5 +1,6 @@
 """Proces środowiska: las z pożarem. Udostępnia węzłom odczyty czujników i niszczy węzły objęte ogniem."""
 import argparse
+import json
 import random
 import sys
 import threading
@@ -245,6 +246,11 @@ class Environment:
                 last_render = time.time()
         if self.interactive:
             self.render()
+        f = self.forest
+        summary = {"sim_time": self.scen.now(), "ignition_time": f.ignition_time,
+                   "ignition_point": f.ignition_point, "affected_area_ha": f.affected_area_ha(),
+                   "destroyed_nodes": sorted(self.destroyed)}
+        (C.RUN_DIR / "srodowisko_podsumowanie.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print("\nŚrodowisko zakończyło pracę.")
 
 

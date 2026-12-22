@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RUN_DIR = ROOT / "run"
+RUN_DIR = Path(os.environ.get("FIRENET_RUN_DIR", ROOT / "run"))
 SCENARIO_FILE = RUN_DIR / "scenario.json"
 
 SINK_ID = 0

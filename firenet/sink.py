@@ -24,6 +24,7 @@ class Sink:
         self.seen = set()
         self.alarm = None              # pierwszy alarm: dict
         self.alarmed_nodes = {}
+        self.alarm_onsets = []         # każde przejście węzła w stan alarmu
         self.ignition = None
         self.reported_lost = set()
 
@@ -62,7 +63,12 @@ class Sink:
             self.reported_lost.discard(nid)
             self.event(f"Węzeł {nid} znów w kontakcie", C.GREEN)
         if msg.get("alarm"):
+            if not st.get("in_alarm"):
+                self.alarm_onsets.append({"t": now, "node": nid})
+            st["in_alarm"] = True
             self.on_alarm(msg, now)
+        elif msg["seq"] >= st["max_seq"]:
+            st["in_alarm"] = False
 
     def on_alarm(self, msg, now):
         nid = int(msg["origin"])
@@ -112,6 +118,7 @@ class Sink:
             "alarm": self.alarm,
             "detection_delay": (self.alarm["t"] - self.ignition["t"]) if self.alarm and self.ignition else None,
             "alarmed_nodes": sorted(self.alarmed_nodes),
+            "alarm_onsets": self.alarm_onsets,
             "fire_estimate": self.fire_estimate(),
             "reports_received": total_rx,
             "reports_expected": total_gen,

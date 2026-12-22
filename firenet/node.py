@@ -1,5 +1,6 @@
 """Proces węzła sensorycznego: pomiary, detekcja pożaru, tryb adaptacyjny, routing wieloskokowy z ARQ."""
 import argparse
+import json
 import random
 import time
 from collections import OrderedDict
@@ -23,6 +24,7 @@ class Node:
         self.energy = self.battery_init
         self.alive = True
         self.running = True
+        self.end_reason = "shutdown"
 
         self.table = {}               # sąsiad -> {"hops", "last", "fails"}
         self.beacon_seq = -1
@@ -257,6 +259,7 @@ class Node:
     def die(self, reason):
         self.alive = False
         self.running = False
+        self.end_reason = reason
         if reason == "fire":
             self.log("##########################################", C.MAGENTA + C.BOLD)
             self.log("#  WĘZEŁ ZNISZCZONY PRZEZ OGIEŃ          #", C.MAGENTA + C.BOLD)
@@ -309,6 +312,10 @@ class Node:
         s = self.stats
         self.log(f"Statystyki: wysłane {s['sent']}, przekazane {s['forwarded']}, retransmisje {s['retx']}, "
                  f"porzucone {s['dropped']}, bateria {self.battery_pct():.1f}%")
+        end = {"id": self.id, "end_time": self.scen.now(), "energy_used": self.battery_init - max(self.energy, 0.0),
+               "battery_pct": round(self.battery_pct(), 2), "alive": self.alive, "end_reason": self.end_reason,
+               **s}
+        (C.RUN_DIR / "logs" / f"wezel_{self.id:02d}_stat.json").write_text(json.dumps(end), encoding="utf-8")
 
 
 def main(argv=None):
